@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Biblioteca</title>
+    <title>@yield('titulo', 'Hotel Simple')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -37,10 +37,35 @@
             <div class="bg-cyan-900 p-4 text-white flex items-center px-4">
 
                 <div class="text-lg ml-auto text-right px-6">
-                    <i class="fas fa-user"></i> Admin
+                    <i class="fas fa-user"></i> {{ auth()->user()->name }}
                 </div>
             </div><!-- fin del encabezado del contenido principal -->
             <div class="p-5"><!-- contenido del contenido principal -->
+                @if (session('exito'))
+                    <div class="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>{{ session('exito') }}</span>
+                    </div>
+                @endif
+                @if (session('error'))
+                    <div class="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                @endif
+                @if ($errors->any())
+                    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                        <div class="mb-1 flex items-center gap-2 font-semibold">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span>Revisa los datos ingresados:</span>
+                        </div>
+                        <ul class="list-disc pl-8 space-y-0.5">
+                            @foreach ($errors->all() as $mensaje)
+                                <li>{{ $mensaje }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 @yield('contenido')
             </div><!-- fin del contenido del contenido principal -->
         </div><!-- fin del contenido principal -->

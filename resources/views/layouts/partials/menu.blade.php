@@ -1,7 +1,10 @@
+@php
+    $enlace = fn (bool $activo) => 'hover:text-cyan-300 '.($activo ? 'text-cyan-300 font-semibold' : '');
+@endphp
 <nav class="text-white flex flex-col gap-5">
-    <a href="{{ route('inicio') }}" class="hover:text-cyan-300"><i class="fa-regular fa-house"></i> Inicio</a>
-    <a href="{{ route('habitaciones') }}" class="hover:text-cyan-300"><i class="fa-solid fa-book-atlas"></i> Habitaciones</a>
-    <a href="{{ route('servicios') }}" class="hover:text-cyan-300"><i class="fa-solid fa-users"></i> Servicios</a>
-    <a href="{{ route('huespedes') }}" class="hover:text-cyan-300"><i class="fa-solid fa-user-group"></i> Huespedes</a>
-    <a href="{{ route('pagos-facturas') }}" class="hover:text-cyan-300"><i class="fa-solid fa-file-invoice-dollar"></i> Pagos y Facturas</a>
+    <a href="{{ route('inicio') }}" class="{{ $enlace(request()->routeIs('inicio')) }}"><i class="fa-regular fa-house"></i> Inicio</a>
+    <a href="{{ route('habitaciones') }}" class="{{ $enlace(request()->routeIs('habitaciones')) }}"><i class="fa-solid fa-door-open"></i> Habitaciones</a>
+    <a href="{{ route('servicios') }}" class="{{ $enlace(request()->routeIs('servicios*')) }}"><i class="fa-solid fa-bell-concierge"></i> Servicios</a>
+    <a href="{{ route('huespedes') }}" class="{{ $enlace(request()->routeIs('huespedes*')) }}"><i class="fa-solid fa-user-group"></i> Huéspedes</a>
+    <a href="{{ route('pagos-facturas') }}" class="{{ $enlace(request()->routeIs('pagos-facturas', 'pagos.*')) }}"><i class="fa-solid fa-file-invoice-dollar"></i> Pagos y Facturas</a>
 </nav>

@@ -1,4 +1,5 @@
 @extends('layouts.main')
+@section('titulo', 'Habitaciones · Hotel Simple')
 @section('contenido')
     <div class="min-h-screen p-4 mx-auto">
         <!-- Encabezado -->
@@ -21,7 +22,7 @@
                         <span>Habitaciones disponibles</span>
                     </div>
                     <div class="flex items-baseline gap-3 mt-1">
-                        <span class="text-3xl font-extrabold text-emerald-600 leading-none">12</span>
+                        <span class="text-3xl font-extrabold text-emerald-600 leading-none">{{ $disponibles }}</span>
                         <span class="text-sm text-slate-600">
                             Pulsa para registrar un huésped en una habitación libre
                         </span>
@@ -29,10 +30,17 @@
                 </div>
             </div>
 
-            <a href="#" class="inline-flex items-center justify-center gap-2 bg-[#1e885a] hover:bg-[#176e48] text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors shrink-0">
-                <i class="fa-solid fa-user-plus text-xs"></i>
-                <span>Registrar huésped</span>
-            </a>
+            @if ($disponibles > 0)
+                <a href="{{ route('huespedes.registrar') }}" class="inline-flex items-center justify-center gap-2 bg-[#1e885a] hover:bg-[#176e48] text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors shrink-0">
+                    <i class="fa-solid fa-user-plus text-xs"></i>
+                    <span>Registrar huésped</span>
+                </a>
+            @else
+                <span class="inline-flex items-center justify-center gap-2 bg-slate-300 text-slate-500 font-semibold text-sm px-5 py-2.5 rounded-lg shrink-0 cursor-not-allowed">
+                    <i class="fa-solid fa-ban text-xs"></i>
+                    <span>Sin habitaciones libres</span>
+                </span>
+            @endif
         </div>
 
         <!-- Habitaciones ocupadas -->
@@ -41,6 +49,7 @@
             <span>Habitaciones ocupadas</span>
         </h2>
 
+        <div x-data="{ busqueda: '' }">
         <!-- Buscador -->
         <div class="mb-5">
             <div class="relative">
@@ -49,6 +58,7 @@
                 </span>
                 <input
                     type="text"
+                    x-model="busqueda"
                     placeholder="Buscar por número de habitación o huésped..."
                     class="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                 >
@@ -69,57 +79,34 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
-                        <tr class="hover:bg-slate-50/70">
-                            <td class="py-4 px-5 font-medium text-slate-900">102</td>
-                            <td class="py-4 px-5">Juan Pérez</td>
-                            <td class="py-4 px-5">Doble</td>
-                            <td class="py-4 px-5 font-medium text-slate-800">S/ 73</td>
-                            <td class="py-4 px-5">
-                                <a href="#" class="inline-flex items-center gap-2 bg-[#3267b8] hover:bg-[#275396] text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-concierge-bell text-xs"></i>
-                                    <span>Servicios / cobrar</span>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-slate-50/70">
-                            <td class="py-4 px-5 font-medium text-slate-900">105</td>
-                            <td class="py-4 px-5">María López</td>
-                            <td class="py-4 px-5">Doble</td>
-                            <td class="py-4 px-5 font-medium text-emerald-700">S/ 0</td>
-                            <td class="py-4 px-5">
-                                <a href="#" class="inline-flex items-center gap-2 bg-[#3267b8] hover:bg-[#275396] text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-concierge-bell text-xs"></i>
-                                    <span>Servicios / cobrar</span>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-slate-50/70">
-                            <td class="py-4 px-5 font-medium text-slate-900">108</td>
-                            <td class="py-4 px-5">Carlos Ruiz</td>
-                            <td class="py-4 px-5">Simple</td>
-                            <td class="py-4 px-5 font-medium text-slate-800">S/ 45</td>
-                            <td class="py-4 px-5">
-                                <a href="#" class="inline-flex items-center gap-2 bg-[#3267b8] hover:bg-[#275396] text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-concierge-bell text-xs"></i>
-                                    <span>Servicios / cobrar</span>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-slate-50/70">
-                            <td class="py-4 px-5 font-medium text-slate-900">110</td>
-                            <td class="py-4 px-5">Ana Torres</td>
-                            <td class="py-4 px-5">Suite</td>
-                            <td class="py-4 px-5 font-medium text-slate-800">S/ 120</td>
-                            <td class="py-4 px-5">
-                                <a href="#" class="inline-flex items-center gap-2 bg-[#3267b8] hover:bg-[#275396] text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-concierge-bell text-xs"></i>
-                                    <span>Servicios / cobrar</span>
-                                </a>
-                            </td>
-                        </tr>
+                        @forelse ($ocupadas as $habitacion)
+                            @php
+                                $estadia = $habitacion->estadiaActual;
+                                $saldo = max(0, $estadia->saldo());
+                            @endphp
+                            <tr class="hover:bg-slate-50/70"
+                                data-texto="{{ \Illuminate\Support\Str::lower($habitacion->numero.' '.$estadia->huesped->nombre_completo) }}"
+                                x-show="$el.dataset.texto.includes(busqueda.trim().toLowerCase())">
+                                <td class="py-4 px-5 font-medium text-slate-900">{{ $habitacion->numero }}</td>
+                                <td class="py-4 px-5">{{ $estadia->huesped->nombre_completo }}</td>
+                                <td class="py-4 px-5">{{ $habitacion->tipo }}</td>
+                                <td class="py-4 px-5 font-medium {{ $saldo > 0 ? 'text-slate-800' : 'text-emerald-700' }}">S/ {{ number_format($saldo, 2) }}</td>
+                                <td class="py-4 px-5">
+                                    <a href="{{ route('huespedes.cuentas', $estadia) }}" class="inline-flex items-center gap-2 bg-[#3267b8] hover:bg-[#275396] text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg transition-colors">
+                                        <i class="fa-solid fa-concierge-bell text-xs"></i>
+                                        <span>Servicios / cobrar</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-6 px-5 text-center text-slate-500">No hay habitaciones ocupadas.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
+        </div>
         </div>
     </div>
 @endsection

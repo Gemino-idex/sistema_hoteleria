@@ -1,29 +1,31 @@
 <?php
 
+use App\Http\Controllers\EstadiaController;
+use App\Http\Controllers\HabitacionController;
+use App\Http\Controllers\HuespedController;
+use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PagoController;
+use App\Http\Controllers\ServicioController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('inicio');
-    })->name('inicio')->middleware('auth');
-    
-    Route::middleware('auth')->group(function () {
-Route::get('/habitaciones', function () {
-    return view('/habitaciones.index');
-})->name('habitaciones');
+Route::middleware('auth')->group(function () {
+    Route::get('/', InicioController::class)->name('inicio');
 
-route::get('/servicios', function () {
-    return view('/servicios.index');
-})->name('servicios');
+    Route::get('/habitaciones', [HabitacionController::class, 'index'])->name('habitaciones');
 
-route::get('/huespedes', function () {
-    return view('/huespedes.index');
-})->name('huespedes');
+    Route::get('/servicios', [ServicioController::class, 'index'])->name('servicios');
+    Route::post('/servicios', [ServicioController::class, 'store'])->name('servicios.store');
+    Route::put('/servicios/{servicio}', [ServicioController::class, 'update'])->name('servicios.update');
 
-route::get('/pagos-facturas', function () {
-    return view('/facturas.index');
-})->name('pagos-facturas');
+    Route::get('/huespedes', [HuespedController::class, 'index'])->name('huespedes');
+    Route::get('/huespedes/registrar', [HuespedController::class, 'create'])->name('huespedes.registrar');
+    Route::post('/huespedes', [HuespedController::class, 'store'])->name('huespedes.store');
 
-route::get('/huespedes/cuentas', function () {
-    return view('/huespedes.cuentas');
-})->name('huespedes.cuentas');
+    Route::get('/huespedes/cuentas/{estadia}', [EstadiaController::class, 'show'])->name('huespedes.cuentas');
+    Route::post('/huespedes/cuentas/{estadia}/servicios', [EstadiaController::class, 'agregarServicio'])->name('huespedes.cuentas.servicios');
+    Route::post('/huespedes/cuentas/{estadia}/salida', [EstadiaController::class, 'registrarSalida'])->name('huespedes.cuentas.salida');
+
+    Route::get('/pagos-facturas', [PagoController::class, 'index'])->name('pagos-facturas');
+    Route::post('/pagos', [PagoController::class, 'store'])->name('pagos.store');
+    Route::get('/pagos/{pago}/comprobante', [PagoController::class, 'comprobante'])->name('pagos.comprobante');
 });

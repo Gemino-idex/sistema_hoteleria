@@ -1,6 +1,7 @@
 @extends('layouts.main')
+@section('titulo', 'Pagos y facturas · Hotel Simple')
 @section('contenido')
-    <div class="min-h-screen p-4 mx-auto">
+    <div class="min-h-screen p-4 mx-auto space-y-6">
         <!-- Encabezado -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -22,9 +23,9 @@
                     <i class="fa-solid fa-cash-register text-emerald-600"></i>
                 </div>
                 <div class="text-2xl md:text-3xl font-extrabold text-slate-900 my-2">
-                    S/ 650
+                    S/ {{ number_format($cobradoHoy, 2) }}
                 </div>
-                <div class="text-xs text-slate-500">6 operaciones registradas</div>
+                <div class="text-xs text-slate-500">{{ $operacionesHoy }} {{ $operacionesHoy === 1 ? 'operación registrada' : 'operaciones registradas' }}</div>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
@@ -33,9 +34,9 @@
                     <i class="fa-solid fa-hourglass-half text-amber-500"></i>
                 </div>
                 <div class="text-2xl md:text-3xl font-extrabold text-[#d97706] my-2">
-                    S/ 238
+                    S/ {{ number_format($porCobrar, 2) }}
                 </div>
-                <div class="text-xs text-slate-500">3 cuentas abiertas</div>
+                <div class="text-xs text-slate-500">{{ $cuentasConSaldo }} {{ $cuentasConSaldo === 1 ? 'cuenta con saldo' : 'cuentas con saldo' }}</div>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
@@ -44,9 +45,9 @@
                     <i class="fa-solid fa-receipt text-blue-600"></i>
                 </div>
                 <div class="text-2xl md:text-3xl font-extrabold text-slate-900 my-2">
-                    14
+                    {{ $boletas }}
                 </div>
-                <div class="text-xs text-slate-500">Este mes</div>
+                <div class="text-xs text-slate-500">Pagos de clientes con DNI · este mes</div>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
@@ -55,9 +56,9 @@
                     <i class="fa-solid fa-file-contract text-slate-700"></i>
                 </div>
                 <div class="text-2xl md:text-3xl font-extrabold text-slate-900 my-2">
-                    5
+                    {{ $facturas }}
                 </div>
-                <div class="text-xs text-slate-500">Con RUC registrado</div>
+                <div class="text-xs text-slate-500">Pagos de clientes con RUC · este mes</div>
             </div>
         </div>
 
@@ -68,65 +69,73 @@
                 <span>Registrar pago / emitir comprobante</span>
             </h2>
 
-            <form action="#" method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            @if ($cuentas->isEmpty())
+                <p class="text-sm text-slate-500">No hay cuentas abiertas. Registra un huésped para poder cobrar.</p>
+            @else
+            <form action="{{ route('pagos.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end"
+                  x-data="{
+                      cuenta: {{ Js::from((string) old('estadia_id', $seleccionada ?: $cuentas->first()->id)) }},
+                      cuentas: {{ Js::from($cuentas->mapWithKeys(fn ($e) => [(string) $e->id => ['saldo' => max(0, $e->saldo()), 'comprobante' => $e->huesped->tipoComprobante()]])) }},
+                      monto: {{ Js::from(old('monto')) }},
+                      init() { if (this.monto === null) this.sugerirMonto(); },
+                      sugerirMonto() { const saldo = this.cuentas[this.cuenta]?.saldo ?? 0; this.monto = saldo > 0 ? saldo.toFixed(2) : ''; }
+                  }">
                 @csrf
                 <div class="md:col-span-3">
-                    <label for="cuenta_habitacion" class="block text-xs font-medium text-slate-500 mb-2">
+                    <label for="estadia_id" class="block text-xs font-medium text-slate-500 mb-2">
                         Cuenta / Habitación
                     </label>
                     <select
-                        id="cuenta_habitacion"
-                        name="cuenta_habitacion"
+                        id="estadia_id"
+                        name="estadia_id"
+                        x-model="cuenta"
+                        @change="sugerirMonto()"
                         class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-blue-600"
                     >
-                        <option value="102" selected>102 · Juan Pérez (Saldo: S/ 73)</option>
-                        <option value="108">108 · Carlos Ruiz (Saldo: S/ 45)</option>
-                        <option value="110">110 · Ana Torres (Saldo: S/ 120)</option>
+                        @foreach ($cuentas as $cuenta)
+                            <option value="{{ $cuenta->id }}">
+                                {{ $cuenta->habitacion->numero }} · {{ $cuenta->huesped->nombre_completo }} (Saldo: S/ {{ number_format(max(0, $cuenta->saldo()), 2) }})
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
                 <div class="md:col-span-2">
-                    <label for="tipo_comprobante" class="block text-xs font-medium text-slate-500 mb-2">
+                    <span class="block text-xs font-medium text-slate-500 mb-2">
                         Comprobante
-                    </label>
-                    <select
-                        id="tipo_comprobante"
-                        name="tipo_comprobante"
-                        class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-blue-600"
-                    >
-                        <option value="boleta" selected>Boleta</option>
-                        <option value="factura">Factura</option>
-                        <option value="recibo">Recibo interno</option>
-                    </select>
+                    </span>
+                    <div class="bg-[#e8edf5] border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-800"
+                         title="Boleta si el cliente tiene DNI, factura si tiene RUC"
+                         x-text="cuentas[cuenta]?.comprobante ?? '—'"></div>
                 </div>
 
                 <div class="md:col-span-2">
-                    <label for="medio_pago_cobro" class="block text-xs font-medium text-slate-500 mb-2">
+                    <label for="medio_pago" class="block text-xs font-medium text-slate-500 mb-2">
                         Medio de pago
                     </label>
                     <select
-                        id="medio_pago_cobro"
-                        name="medio_pago_cobro"
+                        id="medio_pago"
+                        name="medio_pago"
                         class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-blue-600"
                     >
-                        <option value="Efectivo" selected>Efectivo</option>
-                        <option value="Yape / Plin">Yape / Plin</option>
-                        <option value="Tarjeta">Tarjeta</option>
-                        <option value="Transferencia">Transferencia</option>
+                        @foreach (\App\Models\Pago::METODOS as $metodo)
+                            <option value="{{ $metodo }}" @selected(old('medio_pago', 'Efectivo') === $metodo)>{{ $metodo }}</option>
+                        @endforeach
                     </select>
                 </div>
 
                 <div class="md:col-span-2">
-                    <label for="monto_cobro" class="block text-xs font-medium text-slate-500 mb-2">
+                    <label for="monto" class="block text-xs font-medium text-slate-500 mb-2">
                         Monto (S/)
                     </label>
                     <input
                         type="number"
                         step="0.01"
-                        min="0"
-                        value="73.00"
-                        id="monto_cobro"
-                        name="monto_cobro"
+                        min="0.01"
+                        x-model="monto"
+                        id="monto"
+                        name="monto"
+                        required
                         class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                 </div>
@@ -138,6 +147,7 @@
                     </button>
                 </div>
             </form>
+            @endif
         </div>
 
         <!-- Historial de pagos y comprobantes -->
@@ -161,49 +171,39 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="py-4 px-5 font-semibold text-slate-900">
-                                    <i class="fa-solid fa-file-invoice text-blue-600 mr-1.5"></i>
-                                    <span>F001-00018</span>
-                                </td>
-                                <td class="py-4 px-5">102 · Juan Pérez</td>
-                                <td class="py-4 px-5">Efectivo</td>
-                                <td class="py-4 px-5 text-slate-500">02/11/2026</td>
-                                <td class="py-4 px-5 font-semibold text-[#1e885a]">S/ 100.00</td>
-                                <td class="py-4 px-5 flex items-center gap-4">
-                                    <a href="#" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium">
-                                        <i class="fa-solid fa-eye text-xs"></i>
-                                        <span>Ver</span>
-                                    </a>
-                                    <a href="#" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium">
-                                        <i class="fa-solid fa-print text-xs"></i>
-                                        <span>Imprimir</span>
-                                    </a>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="py-4 px-5 font-semibold text-slate-900">
-                                    <i class="fa-solid fa-receipt text-emerald-600 mr-1.5"></i>
-                                    <span>B001-00042</span>
-                                </td>
-                                <td class="py-4 px-5">105 · María López</td>
-                                <td class="py-4 px-5">Yape / Plin</td>
-                                <td class="py-4 px-5 text-slate-500">02/11/2026</td>
-                                <td class="py-4 px-5 font-semibold text-[#1e885a]">S/ 130.00</td>
-                                <td class="py-4 px-5 flex items-center gap-4">
-                                    <a href="#" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium">
-                                        <i class="fa-solid fa-eye text-xs"></i>
-                                        <span>Ver</span>
-                                    </a>
-                                    <a href="#" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium">
-                                        <i class="fa-solid fa-print text-xs"></i>
-                                        <span>Imprimir</span>
-                                    </a>
-                                </td>
-                            </tr>
+                            @forelse ($pagos as $pago)
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="py-4 px-5 font-semibold text-slate-900">
+                                        <i class="fa-solid {{ $pago->esFactura() ? 'fa-file-invoice text-blue-600' : 'fa-receipt text-emerald-600' }} mr-1.5"></i>
+                                        <span>{{ $pago->codigoComprobante() }}</span>
+                                    </td>
+                                    <td class="py-4 px-5">{{ $pago->estadia->habitacion->numero }} · {{ $pago->estadia->huesped->nombre_completo }}</td>
+                                    <td class="py-4 px-5">{{ $pago->metodo_pago }}</td>
+                                    <td class="py-4 px-5 text-slate-500">{{ $pago->fecha->format('d/m/Y') }}</td>
+                                    <td class="py-4 px-5 font-semibold text-[#1e885a]">S/ {{ number_format($pago->monto, 2) }}</td>
+                                    <td class="py-4 px-5 flex items-center gap-4">
+                                        <a href="{{ route('pagos.comprobante', $pago) }}" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium">
+                                            <i class="fa-solid fa-eye text-xs"></i>
+                                            <span>Ver</span>
+                                        </a>
+                                        <a href="{{ route('pagos.comprobante', ['pago' => $pago, 'imprimir' => 1]) }}" target="_blank" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium">
+                                            <i class="fa-solid fa-print text-xs"></i>
+                                            <span>Imprimir</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-6 px-5 text-center text-slate-500">Aún no hay pagos registrados.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <div class="mt-4">
+                {{ $pagos->links() }}
             </div>
         </div>
     </div>
