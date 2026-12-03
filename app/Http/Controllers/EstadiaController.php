@@ -116,6 +116,6 @@ class EstadiaController extends Controller
             $estadia->sincronizarTotales();
         });
 
-        return redirect()->route('habitaciones')->with('exito', 'Salida registrada. La habitación '.$estadia->habitacion->numero.' quedó disponible.');
+        return redirect()->route('checkout')->with('exito', 'Check-out registrado. La habitación '.$estadia->habitacion->numero.' quedó disponible.');
     }
 }

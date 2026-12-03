@@ -43,4 +43,16 @@ class ServicioController extends Controller
 
         return redirect()->route('servicios')->with('exito', 'Servicio actualizado.');
     }
+
+    /** Solo se elimina cuando se pide expresamente y si nunca se cobró en una estadía. */
+    public function destroy(Servicio $servicio): RedirectResponse
+    {
+        if ($servicio->estadias()->exists()) {
+            return back()->with('error', 'No se puede eliminar «'.$servicio->nombre_servicio.'»: ya fue cobrado en alguna estadía (historial de cuentas).');
+        }
+
+        $servicio->delete();
+
+        return redirect()->route('servicios')->with('exito', 'Servicio eliminado.');
+    }
 }

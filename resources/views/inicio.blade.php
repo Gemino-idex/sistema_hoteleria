@@ -124,7 +124,7 @@
                                         <span>Abrir cuenta</span>
                                     </a>
                                 @else
-                                    <a href="{{ route('huespedes.registrar', ['habitacion' => $habitacion->id]) }}" class="inline-flex items-center gap-1.5 text-slate-800 hover:text-blue-600 font-medium transition-colors">
+                                    <a href="{{ route('checkin', ['habitacion' => $habitacion->id]) }}" class="inline-flex items-center gap-1.5 text-slate-800 hover:text-blue-600 font-medium transition-colors">
                                         <i class="fa-solid fa-right-to-bracket text-xs text-slate-500"></i>
                                         <span>Registrar ingreso</span>
                                     </a>

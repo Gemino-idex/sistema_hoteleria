@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
 #[Table(name: 'servicios', timestamps: false)]
@@ -16,6 +17,11 @@ class Servicio extends Model
         return [
             'precio' => 'decimal:2',
         ];
+    }
+
+    public function estadias(): BelongsToMany
+    {
+        return $this->belongsToMany(Estadia::class, 'estadia_servicio')->withPivot(['cantidad', 'fecha_consumo']);
     }
 
     /** Ícono Font Awesome y color según el nombre del servicio (no hay columna para esto en la BD). */

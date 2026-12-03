@@ -4,6 +4,9 @@
     <div class="min-h-screen p-4 mx-auto"
          x-data="{
             abierto: {{ $errors->any() ? 'true' : 'false' }},
+            busqueda: '',
+            nombres: {{ Js::from($servicios->map(fn ($s) => \Illuminate\Support\Str::lower($s->nombre_servicio))->values()) }},
+            get sinResultados() { const q = this.busqueda.trim().toLowerCase(); return q !== '' && ! this.nombres.some(n => n.includes(q)); },
             id: {{ Js::from(old('editando_id')) }},
             nombre: {{ Js::from(old('nombre_servicio', '')) }},
             precio: {{ Js::from(old('precio', '')) }},
@@ -36,6 +39,17 @@
             <p>Usa «+ Agregar» para crear un registro. Pulsa «Editar» en la fila correspondiente para modificarlo.</p>
         </div>
 
+        <!-- Buscador -->
+        <div class="mb-5">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 pointer-events-none">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                </span>
+                <input type="text" x-model="busqueda" placeholder="Buscar servicio por nombre..."
+                       class="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+            </div>
+        </div>
+
         <!-- Tabla de servicios -->
         <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
             <div class="overflow-x-auto">
@@ -51,7 +65,9 @@
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @forelse ($servicios as $servicio)
                             @php [$icono, $color] = $servicio->icono(); @endphp
-                            <tr class="hover:bg-slate-50/70">
+                            <tr class="hover:bg-slate-50/70"
+                                data-texto="{{ \Illuminate\Support\Str::lower($servicio->nombre_servicio) }}"
+                                x-show="$el.dataset.texto.includes(busqueda.trim().toLowerCase())">
                                 <td class="py-4 px-5 text-slate-600">{{ $loop->iteration }}</td>
                                 <td class="py-4 px-5 font-medium text-slate-800">
                                     <span class="inline-flex items-center gap-2">
@@ -61,12 +77,23 @@
                                 </td>
                                 <td class="py-4 px-5">S/ {{ number_format($servicio->precio, 2) }}</td>
                                 <td class="py-4 px-5">
-                                    <button type="button"
-                                            @click="editar({{ Js::from(['id' => $servicio->id, 'nombre' => $servicio->nombre_servicio, 'precio' => $servicio->precio]) }})"
-                                            class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium cursor-pointer">
-                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                        <span>Editar</span>
-                                    </button>
+                                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                        <button type="button"
+                                                @click="editar({{ Js::from(['id' => $servicio->id, 'nombre' => $servicio->nombre_servicio, 'precio' => $servicio->precio]) }})"
+                                                class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium cursor-pointer">
+                                            <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                            <span>Editar</span>
+                                        </button>
+                                        <form action="{{ route('servicios.destroy', $servicio) }}" method="POST"
+                                              @submit="if (! confirm('¿Eliminar el servicio {{ e(addslashes($servicio->nombre_servicio)) }}? Esta acción no se puede deshacer.')) $event.preventDefault()">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center gap-1 text-red-600 hover:text-red-800 font-medium cursor-pointer">
+                                                <i class="fa-solid fa-trash text-xs"></i>
+                                                <span>Eliminar</span>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -74,6 +101,9 @@
                                 <td colspan="4" class="py-6 px-5 text-center text-slate-500">Aún no hay servicios. Usa «Agregar servicio».</td>
                             </tr>
                         @endforelse
+                        <tr x-show="sinResultados" x-cloak>
+                            <td colspan="4" class="py-6 px-5 text-center text-slate-500">Ningún servicio coincide con la búsqueda.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
